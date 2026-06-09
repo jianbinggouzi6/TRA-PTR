@@ -3,10 +3,7 @@
 # Neck = standard PAN, Head = standard Detect (P3/8, P4/16, P5/32). Loss = default CIoU.
 # Isolates the contribution of HMAB. Usage: YOLO("yolo11s-A1-HMAB.yaml")
 
-
 #base+HMAB
-
-
 
 nc: 80
 scales:
