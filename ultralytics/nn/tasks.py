@@ -74,6 +74,7 @@ from ultralytics.nn.modules import (
     YOLOESegment26,
     v10Detect,
 )
+from ultralytics.nn.modules.custom_yolo11 import HMAB, BiFPNConcat, CSAB, DetectEMA
 from ultralytics.utils import DEFAULT_CFG_DICT, LOGGER, SETTINGS, WINDOWS, YAML, colorstr, emojis
 from ultralytics.utils.checks import REMOTE_FILE_PREFIXES, check_file, check_requirements, check_suffix, check_yaml
 from ultralytics.utils.loss import (
@@ -1816,6 +1817,18 @@ def parse_model(d, ch, verbose=True):
             c2 = args[0]
             c1 = ch[f]
             args = [*args[1:]]
+        elif m in frozenset({HMAB, CSAB}):  # custom conv-style blocks: c1 from ch[f], c2 from args[0]
+            c1, c2 = ch[f], args[0]
+            c2 = make_divisible(min(c2, max_channels) * width, 8)
+            args = [c1, c2, *args[1:]]
+            if m is HMAB:
+                args.insert(2, n)  # number of repeats (L)
+                n = 1
+        elif m is BiFPNConcat:  # learnable weighted fusion -> concat (channels = sum like Concat)
+            c2 = sum(ch[x] for x in f)
+        elif m is DetectEMA:  # custom decoupled head with EMA attention
+            args.extend([reg_max, end2end, [ch[x] for x in f]])
+            m.legacy = legacy
         else:
             c2 = ch[f]
 
