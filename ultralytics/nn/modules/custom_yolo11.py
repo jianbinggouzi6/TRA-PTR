@@ -12,16 +12,15 @@ All classes are plain nn.Modules; registration happens in ultralytics/nn/tasks.p
 """
 
 import copy
-import math
 
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 
 from ultralytics.nn.modules.conv import Conv
 from ultralytics.nn.modules.head import Detect
 
-__all__ = ("FocusedLinearAttention", "HMAB", "EMA", "CSAB", "BiFPNConcat", "DetectEMA")
+__all__ = ("CSAB", "EMA", "HMAB", "BiFPNConcat", "DetectEMA", "FocusedLinearAttention")
 
 
 def _largest_divisor(channels: int, k: int) -> int:
@@ -38,9 +37,9 @@ def _largest_divisor(channels: int, k: int) -> int:
 class FocusedLinearAttention(nn.Module):
     """Focused Linear Attention with linear complexity O(N * d^2).
 
-    FLatten-Transformer style: ReLU feature map + power focusing + L2 direction normalization,
-    aggregated as O = phi(Q) @ (phi(K)^T @ V) with a Z^-1 normalizer, plus a depth-wise conv on V
-    to restore feature rank/diversity. Channels are reduced to ~c/2 internally for efficiency.
+    FLatten-Transformer style: ReLU feature map + power focusing + L2 direction normalization, aggregated as O = phi(Q)
+    @ (phi(K)^T @ V) with a Z^-1 normalizer, plus a depth-wise conv on V to restore feature rank/diversity. Channels are
+    reduced to ~c/2 internally for efficiency.
     """
 
     def __init__(self, dim: int, focusing_factor: int = 3):
@@ -99,8 +98,9 @@ class _HMABBlock(nn.Module):
 
 
 class HMAB(nn.Module):
-    """Hybrid Mixed Attention Block, repeated n (= L) times. Captures local detail + global
-    long-range dependency at linear complexity."""
+    """Hybrid Mixed Attention Block, repeated n (= L) times. Captures local detail + global long-range dependency at
+    linear complexity.
+    """
 
     def __init__(self, c1: int, c2: int, n: int = 1):
         super().__init__()
@@ -116,9 +116,9 @@ class HMAB(nn.Module):
 class BiFPNConcat(nn.Module):
     """BiFPN-style learnable weighted fusion, then concatenation along the channel dim.
 
-    Each input feature map is scaled by a learnable normalized weight before being concatenated,
-    realizing the learnable weighted fusion (the circled-plus) in the BiFPN-CSAF neck. Output
-    channels = sum of input channels, so it is a drop-in replacement for Concat.
+    Each input feature map is scaled by a learnable normalized weight before being concatenated, realizing the learnable
+    weighted fusion (the circled-plus) in the BiFPN-CSAF neck. Output channels = sum of input channels, so it is a
+    drop-in replacement for Concat.
     """
 
     def __init__(self, n: int = 2, dimension: int = 1):
@@ -137,9 +137,9 @@ class BiFPNConcat(nn.Module):
 class EMA(nn.Module):
     """Efficient Multi-Scale Attention (channel-preserving).
 
-    Cross-spatial learning over channel groups via H/W directional pooling (1x1 branch) and a
-    parallel 3x3 branch, fused with softmax-weighted matrix multiplication. Output has the same
-    shape as the input, so it can be inserted anywhere without changing channel bookkeeping.
+    Cross-spatial learning over channel groups via H/W directional pooling (1x1 branch) and a parallel 3x3 branch, fused
+    with softmax-weighted matrix multiplication. Output has the same shape as the input, so it can be inserted anywhere
+    without changing channel bookkeeping.
     """
 
     def __init__(self, channels: int, factor: int = 8):
@@ -174,8 +174,8 @@ class EMA(nn.Module):
 class CSAB(nn.Module):
     """Cross-Scale Attention Block: 1x1 projection -> scale-aware (EMA) attention -> 3x3 conv.
 
-    Adaptively aggregates the fused multi-scale features at a neck node. Single-input module
-    (operates on the already-fused tensor): c1 -> c2.
+    Adaptively aggregates the fused multi-scale features at a neck node. Single-input module (operates on the
+    already-fused tensor): c1 -> c2.
     """
 
     def __init__(self, c1: int, c2: int):
@@ -192,13 +192,13 @@ class CSAB(nn.Module):
 # 3. DetectEMA - Dynamic Decoupled Head with EMA attention
 # ------------------------------------------------------------------------------------------------ #
 class DetectEMA(Detect):
-    """YOLO11 decoupled detection head with EMA attention injected at the front of every
-    classification and regression branch.
+    """YOLO11 decoupled detection head with EMA attention injected at the front of every classification and regression
+    branch.
 
-    The decoupling and the (TaskAligned) dynamic label assignment already exist in YOLO11; the
-    novelty here is the task-aware EMA attention that highlights discriminative regions before the
-    branch convolutions. EMA is channel-preserving, so the rest of the Detect logic (DFL, stride
-    inference, bias init, loss, export) is reused unchanged.
+    The decoupling and the (TaskAligned) dynamic label assignment already exist in YOLO11; the novelty here is the
+    task-aware EMA attention that highlights discriminative regions before the branch convolutions. EMA is
+    channel-preserving, so the rest of the Detect logic (DFL, stride inference, bias init, loss, export) is reused
+    unchanged.
     """
 
     def __init__(self, nc: int = 80, reg_max: int = 16, end2end: bool = False, ch: tuple = ()):

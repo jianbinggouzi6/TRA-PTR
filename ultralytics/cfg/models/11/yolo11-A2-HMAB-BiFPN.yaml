@@ -4,7 +4,6 @@
 # A3 (full model, yolo11-HBD) minus A2 isolates the EMA-head contribution.
 # Usage: YOLO("yolo11s-A2-HMAB-BiFPN.yaml")
 
-
 # base + HMAB + BiFPN
 
 nc: 80
